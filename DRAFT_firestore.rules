@@ -1,0 +1,462 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Global Primitive Helpers
+    // ------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isVerifiedEmail() && request.auth.uid == userId;
+    }
+
+    function isValidCurrency(val) {
+      return val is string && val in ['USD', 'GBP', 'EUR', 'CAD', 'AUD', 'GHS', 'NGN', 'KES', 'ZAR'];
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function isValidMonthKey(val) {
+      return val is string && val.size() == 7 && val.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+
+    function isValidTimeString(val) {
+      return val is string && val.size() == 5 && val.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function isValidNonNegativeNumber(val, maxVal) {
+      return (val is int || val is float) && val >= 0 && val <= maxVal;
+    }
+
+    function isValidRangeNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidCode(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen && val.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // ------------------------------------------------------------------
+    // Entity Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidWorkspaceProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'organizationName', 'currency',
+          'overtimeThresholdHours', 'overtimeMultiplier', 'defaultHourlyRate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'organizationName', 'currency',
+          'overtimeThresholdHours', 'overtimeMultiplier', 'defaultHourlyRate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 120
+        && isValidCurrency(data.currency)
+        && isValidRangeNumber(data.overtimeThresholdHours, 1, 24)
+        && isValidRangeNumber(data.overtimeMultiplier, 1, 5)
+        && isValidNonNegativeNumber(data.defaultHourlyRate, 10000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSite(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'code', 'address', 'defaultHourlyRate',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'code', 'address', 'defaultHourlyRate',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidCode(data.code, 24)
+        && data.address is string && data.address.size() <= 200
+        && isValidNonNegativeNumber(data.defaultHourlyRate, 10000)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuard(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'fullName', 'badgeNumber', 'role', 'hourlyRate',
+          'status', 'email', 'phone', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'fullName', 'badgeNumber', 'role', 'hourlyRate',
+          'status', 'email', 'phone', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && isValidCode(data.badgeNumber, 32)
+        && data.role is string && data.role in ['Invigilator', 'Senior Invigilator', 'Lead Guard', 'Night Guard', 'Relief Guard']
+        && isValidNonNegativeNumber(data.hourlyRate, 10000)
+        && data.status is string && data.status in ['active', 'inactive']
+        && data.email is string && data.email.size() <= 160
+        && data.phone is string && data.phone.size() <= 40
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShift(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'guardId', 'guardName', 'siteId', 'siteName',
+          'date', 'monthKey', 'startTime', 'endTime', 'breakMinutes',
+          'workedHours', 'regularHours', 'overtimeHours',
+          'hourlyRate', 'overtimeMultiplier', 'basePay', 'overtimePay', 'grossPay',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'guardId', 'guardName', 'siteId', 'siteName',
+          'date', 'monthKey', 'startTime', 'endTime', 'breakMinutes',
+          'workedHours', 'regularHours', 'overtimeHours',
+          'hourlyRate', 'overtimeMultiplier', 'basePay', 'overtimePay', 'grossPay',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.guardId)
+        && data.guardName is string && data.guardName.size() >= 1 && data.guardName.size() <= 120
+        && isValidId(data.siteId)
+        && data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 120
+        && isValidDateString(data.date)
+        && isValidMonthKey(data.monthKey)
+        && data.date[0:7] == data.monthKey
+        && isValidTimeString(data.startTime)
+        && isValidTimeString(data.endTime)
+        && isValidNonNegativeNumber(data.breakMinutes, 480)
+        && isValidNonNegativeNumber(data.workedHours, 24)
+        && isValidNonNegativeNumber(data.regularHours, 24)
+        && isValidNonNegativeNumber(data.overtimeHours, 24)
+        && isValidNonNegativeNumber(data.hourlyRate, 10000)
+        && isValidRangeNumber(data.overtimeMultiplier, 1, 5)
+        && isValidNonNegativeNumber(data.basePay, 1000000)
+        && isValidNonNegativeNumber(data.overtimePay, 1000000)
+        && isValidNonNegativeNumber(data.grossPay, 2000000)
+        && data.status is string && data.status in ['logged', 'approved', 'disputed']
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayrollReport(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'monthKey', 'reportTitle', 'status', 'currency',
+          'totalGuards', 'totalShifts', 'totalHours', 'totalRegularHours', 'totalOvertimeHours',
+          'totalBasePay', 'totalOvertimePay', 'totalGrossPay', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'monthKey', 'reportTitle', 'status', 'currency',
+          'totalGuards', 'totalShifts', 'totalHours', 'totalRegularHours', 'totalOvertimeHours',
+          'totalBasePay', 'totalOvertimePay', 'totalGrossPay', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidMonthKey(data.monthKey)
+        && data.reportTitle is string && data.reportTitle.size() >= 1 && data.reportTitle.size() <= 120
+        && data.status is string && data.status in ['draft', 'finalized', 'paid']
+        && isValidCurrency(data.currency)
+        && isValidNonNegativeNumber(data.totalGuards, 10000)
+        && isValidNonNegativeNumber(data.totalShifts, 100000)
+        && isValidNonNegativeNumber(data.totalHours, 500000)
+        && isValidNonNegativeNumber(data.totalRegularHours, 500000)
+        && isValidNonNegativeNumber(data.totalOvertimeHours, 500000)
+        && isValidNonNegativeNumber(data.totalBasePay, 50000000)
+        && isValidNonNegativeNumber(data.totalOvertimePay, 50000000)
+        && isValidNonNegativeNumber(data.totalGrossPay, 100000000)
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayrollLine(data, userId, reportId) {
+      return data.keys().hasAll([
+          'ownerId', 'reportId', 'guardId', 'guardName', 'badgeNumber',
+          'shiftsCount', 'regularHours', 'overtimeHours', 'totalHours',
+          'avgHourlyRate', 'basePay', 'overtimePay', 'grossPay',
+          'paymentStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'reportId', 'guardId', 'guardName', 'badgeNumber',
+          'shiftsCount', 'regularHours', 'overtimeHours', 'totalHours',
+          'avgHourlyRate', 'basePay', 'overtimePay', 'grossPay',
+          'paymentStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.reportId == reportId
+        && isValidId(data.reportId)
+        && isValidId(data.guardId)
+        && data.guardName is string && data.guardName.size() >= 1 && data.guardName.size() <= 120
+        && isValidCode(data.badgeNumber, 32)
+        && isValidNonNegativeNumber(data.shiftsCount, 1000)
+        && isValidNonNegativeNumber(data.regularHours, 1000)
+        && isValidNonNegativeNumber(data.overtimeHours, 1000)
+        && isValidNonNegativeNumber(data.totalHours, 2000)
+        && isValidNonNegativeNumber(data.avgHourlyRate, 10000)
+        && isValidNonNegativeNumber(data.basePay, 10000000)
+        && isValidNonNegativeNumber(data.overtimePay, 10000000)
+        && isValidNonNegativeNumber(data.grossPay, 20000000)
+        && data.paymentStatus is string && data.paymentStatus in ['pending', 'paid']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRateHistory(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'guardId', 'guardName', 'previousRate', 'newRate',
+          'reason', 'effectiveDate', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'guardId', 'guardName', 'previousRate', 'newRate',
+          'reason', 'effectiveDate', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.guardId)
+        && data.guardName is string && data.guardName.size() >= 1 && data.guardName.size() <= 120
+        && isValidNonNegativeNumber(data.previousRate, 10000)
+        && isValidNonNegativeNumber(data.newRate, 10000)
+        && data.reason is string && data.reason.size() <= 240
+        && isValidDateString(data.effectiveDate)
+        && data.createdAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Workspace Root: /users/{userId}
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidWorkspaceProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidWorkspaceProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'organizationName', 'currency',
+          'overtimeThresholdHours', 'overtimeMultiplier', 'defaultHourlyRate',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // ----------------------------------------------------------------
+      // Sites / Exam Halls: /users/{userId}/sites/{siteId}
+      // ----------------------------------------------------------------
+      match /sites/{siteId} {
+        allow get: if isOwner(userId) && isValidId(siteId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(siteId)
+          && isValidSite(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(siteId)
+          && isValidSite(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'code', 'address', 'defaultHourlyRate', 'isActive', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(siteId);
+      }
+
+      // ----------------------------------------------------------------
+      // Guards / Invigilators Roster (PII isolated to owner)
+      // ----------------------------------------------------------------
+      match /guards/{guardId} {
+        allow get: if isOwner(userId) && isValidId(guardId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(guardId)
+          && isValidGuard(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(guardId)
+          && isValidGuard(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'badgeNumber', 'role', 'status', 'email', 'phone', 'notes', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'hourlyRate', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'badgeNumber', 'role', 'hourlyRate', 'status', 'email', 'phone', 'notes', 'updatedAt'
+            ])
+          );
+        allow delete: if isOwner(userId) && isValidId(guardId);
+      }
+
+      // ----------------------------------------------------------------
+      // Shifts: /users/{userId}/shifts/{shiftId}
+      // ----------------------------------------------------------------
+      match /shifts/{shiftId} {
+        allow get: if isOwner(userId) && isValidId(shiftId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(shiftId)
+          && isValidShift(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/guards/$(incoming().guardId))
+          && exists(/databases/$(database)/documents/users/$(userId)/sites/$(incoming().siteId));
+        allow update: if isOwner(userId)
+          && isValidId(shiftId)
+          && isValidShift(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Status Review (approve / dispute / reopen logged)
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+            // Action: Edit Shift Details
+            || (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'guardId', 'guardName', 'siteId', 'siteName',
+                'date', 'monthKey', 'startTime', 'endTime', 'breakMinutes',
+                'workedHours', 'regularHours', 'overtimeHours',
+                'hourlyRate', 'overtimeMultiplier', 'basePay', 'overtimePay', 'grossPay',
+                'status', 'notes', 'updatedAt'
+              ])
+              && (incoming().guardId == existing().guardId || exists(/databases/$(database)/documents/users/$(userId)/guards/$(incoming().guardId)))
+              && (incoming().siteId == existing().siteId || exists(/databases/$(database)/documents/users/$(userId)/sites/$(incoming().siteId)))
+            )
+          );
+        allow delete: if isOwner(userId) && isValidId(shiftId);
+      }
+
+      // ----------------------------------------------------------------
+      // Monthly Payroll Reports: /users/{userId}/payrollReports/{reportId}
+      // ----------------------------------------------------------------
+      match /payrollReports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(reportId)
+          && isValidPayrollReport(incoming(), userId)
+          && incoming().status == 'draft'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(reportId)
+          && isValidPayrollReport(incoming(), userId)
+          && existing().status != 'paid'
+          && incoming().ownerId == existing().ownerId
+          && incoming().monthKey == existing().monthKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Update Draft Notes/Title
+            (existing().status == 'draft'
+              && incoming().status == 'draft'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['reportTitle', 'notes', 'updatedAt']))
+            // Action: Finalize Draft
+            || (existing().status == 'draft'
+              && incoming().status == 'finalized'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']))
+            // Action: Mark Finalized as Paid (Terminal State)
+            || (existing().status == 'finalized'
+              && incoming().status == 'paid'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']))
+          );
+        allow delete: if isOwner(userId) && isValidId(reportId) && existing().status == 'draft';
+
+        // --------------------------------------------------------------
+        // Subcollection: Payroll Guard Lines (Master Gate enforced)
+        // --------------------------------------------------------------
+        match /lines/{lineId} {
+          allow get: if isOwner(userId) && isValidId(reportId) && isValidId(lineId);
+          allow list: if isOwner(userId) && isValidId(reportId) && existing().ownerId == request.auth.uid;
+          allow create: if isOwner(userId)
+            && isValidId(reportId)
+            && isValidId(lineId)
+            && isValidPayrollLine(incoming(), userId, reportId)
+            && incoming().paymentStatus == 'pending'
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/payrollReports/$(reportId));
+          allow update: if isOwner(userId)
+            && isValidId(reportId)
+            && isValidId(lineId)
+            && isValidPayrollLine(incoming(), userId, reportId)
+            && existing().paymentStatus != 'paid'
+            && incoming().ownerId == existing().ownerId
+            && incoming().reportId == existing().reportId
+            && incoming().guardId == existing().guardId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().paymentStatus == 'paid'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'updatedAt'])
+            && get(/databases/$(database)/documents/users/$(userId)/payrollReports/$(reportId)).data.ownerId == userId;
+          allow delete: if isOwner(userId)
+            && isValidId(reportId)
+            && isValidId(lineId)
+            && existing().paymentStatus == 'pending'
+            && get(/databases/$(database)/documents/users/$(userId)/payrollReports/$(reportId)).data.status == 'draft';
+        }
+      }
+
+      // ----------------------------------------------------------------
+      // Rate History Audit Log (Append-Only)
+      // ----------------------------------------------------------------
+      match /rateHistory/{historyId} {
+        allow get: if isOwner(userId) && isValidId(historyId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(historyId)
+          && isValidRateHistory(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/guards/$(incoming().guardId));
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

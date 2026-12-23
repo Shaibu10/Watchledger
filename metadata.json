@@ -1,0 +1,6 @@
+{
+  "name": "WatchLedger",
+  "description": "Security guard invigilation shift tracking, hourly rate management, and monthly payroll report generator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

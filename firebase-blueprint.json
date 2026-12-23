@@ -1,0 +1,575 @@
+{
+  "entities": {
+    "WorkspaceProfile": {
+      "title": "WorkspaceProfile",
+      "description": "Coordinator workspace settings and default payroll rules.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "organizationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "GBP", "EUR", "CAD", "AUD", "GHS", "NGN", "KES", "ZAR"]
+        },
+        "overtimeThresholdHours": {
+          "type": "number",
+          "description": "Hours per shift after which overtime multiplier applies."
+        },
+        "overtimeMultiplier": {
+          "type": "number",
+          "description": "Pay multiplier for overtime hours (e.g., 1.5)."
+        },
+        "defaultHourlyRate": {
+          "type": "number",
+          "description": "Default hourly rate applied to new guards and sites."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "organizationName",
+        "currency",
+        "overtimeThresholdHours",
+        "overtimeMultiplier",
+        "defaultHourlyRate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Site": {
+      "title": "Site",
+      "description": "Exam hall, building, or facility post assigned for invigilation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "address": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "defaultHourlyRate": {
+          "type": "number"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "code",
+        "address",
+        "defaultHourlyRate",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Guard": {
+      "title": "Guard",
+      "description": "Security guard or invigilator profile with hourly rate and contact info.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "badgeNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Invigilator", "Senior Invigilator", "Lead Guard", "Night Guard", "Relief Guard"]
+        },
+        "hourlyRate": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "fullName",
+        "badgeNumber",
+        "role",
+        "hourlyRate",
+        "status",
+        "email",
+        "phone",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Shift": {
+      "title": "Shift",
+      "description": "Logged invigilation shift with snapshotted hourly rate and calculated pay.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guardName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "siteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "siteName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "monthKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "endTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "breakMinutes": {
+          "type": "number"
+        },
+        "workedHours": {
+          "type": "number"
+        },
+        "regularHours": {
+          "type": "number"
+        },
+        "overtimeHours": {
+          "type": "number"
+        },
+        "hourlyRate": {
+          "type": "number"
+        },
+        "overtimeMultiplier": {
+          "type": "number"
+        },
+        "basePay": {
+          "type": "number"
+        },
+        "overtimePay": {
+          "type": "number"
+        },
+        "grossPay": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["logged", "approved", "disputed"]
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "guardId",
+        "guardName",
+        "siteId",
+        "siteName",
+        "date",
+        "monthKey",
+        "startTime",
+        "endTime",
+        "breakMinutes",
+        "workedHours",
+        "regularHours",
+        "overtimeHours",
+        "hourlyRate",
+        "overtimeMultiplier",
+        "basePay",
+        "overtimePay",
+        "grossPay",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PayrollReport": {
+      "title": "PayrollReport",
+      "description": "Monthly payroll summary report generated from approved shifts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "monthKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+        },
+        "reportTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "finalized", "paid"]
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "GBP", "EUR", "CAD", "AUD", "GHS", "NGN", "KES", "ZAR"]
+        },
+        "totalGuards": {
+          "type": "number"
+        },
+        "totalShifts": {
+          "type": "number"
+        },
+        "totalHours": {
+          "type": "number"
+        },
+        "totalRegularHours": {
+          "type": "number"
+        },
+        "totalOvertimeHours": {
+          "type": "number"
+        },
+        "totalBasePay": {
+          "type": "number"
+        },
+        "totalOvertimePay": {
+          "type": "number"
+        },
+        "totalGrossPay": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "monthKey",
+        "reportTitle",
+        "status",
+        "currency",
+        "totalGuards",
+        "totalShifts",
+        "totalHours",
+        "totalRegularHours",
+        "totalOvertimeHours",
+        "totalBasePay",
+        "totalOvertimePay",
+        "totalGrossPay",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PayrollLine": {
+      "title": "PayrollLine",
+      "description": "Individual guard payout snapshot stored as a subcollection of a PayrollReport.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guardName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "badgeNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shiftsCount": {
+          "type": "number"
+        },
+        "regularHours": {
+          "type": "number"
+        },
+        "overtimeHours": {
+          "type": "number"
+        },
+        "totalHours": {
+          "type": "number"
+        },
+        "avgHourlyRate": {
+          "type": "number"
+        },
+        "basePay": {
+          "type": "number"
+        },
+        "overtimePay": {
+          "type": "number"
+        },
+        "grossPay": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pending", "paid"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "reportId",
+        "guardId",
+        "guardName",
+        "badgeNumber",
+        "shiftsCount",
+        "regularHours",
+        "overtimeHours",
+        "totalHours",
+        "avgHourlyRate",
+        "basePay",
+        "overtimePay",
+        "grossPay",
+        "paymentStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RateHistoryEntry": {
+      "title": "RateHistoryEntry",
+      "description": "Immutable audit record when a guard's hourly rate is changed.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guardName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "previousRate": {
+          "type": "number"
+        },
+        "newRate": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "effectiveDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "guardId",
+        "guardName",
+        "previousRate",
+        "newRate",
+        "reason",
+        "effectiveDate",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/WorkspaceProfile" },
+      "description": "Coordinator workspace settings and payroll defaults."
+    },
+    "/users/{userId}/sites/{siteId}": {
+      "schema": { "$ref": "#/entities/Site" },
+      "description": "Invigilation venues and exam hall posts owned by the coordinator."
+    },
+    "/users/{userId}/guards/{guardId}": {
+      "schema": { "$ref": "#/entities/Guard" },
+      "description": "Security guard roster and contact details (PII isolated to owner)."
+    },
+    "/users/{userId}/shifts/{shiftId}": {
+      "schema": { "$ref": "#/entities/Shift" },
+      "description": "Individual shift logs with snapshotted hourly rates and computed pay."
+    },
+    "/users/{userId}/payrollReports/{reportId}": {
+      "schema": { "$ref": "#/entities/PayrollReport" },
+      "description": "Monthly payroll summary records with terminal paid locking."
+    },
+    "/users/{userId}/payrollReports/{reportId}/lines/{lineId}": {
+      "schema": { "$ref": "#/entities/PayrollLine" },
+      "description": "Per-guard payout snapshot lines under a monthly payroll report."
+    },
+    "/users/{userId}/rateHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/RateHistoryEntry" },
+      "description": "Immutable audit log of hourly rate changes per guard."
+    }
+  }
+}

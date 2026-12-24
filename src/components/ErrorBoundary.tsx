@@ -17,12 +17,20 @@ export class ErrorBoundary extends React.Component<
     try {
       const parsed = JSON.parse(error.message);
       if (parsed && typeof parsed.error === 'string') {
-        if (parsed.error.toLowerCase().includes('quota exceeded')) {
+        const lowerErr = parsed.error.toLowerCase();
+        if (lowerErr.includes('quota exceeded')) {
           readable =
             'Daily database quota has been reached. Quota resets daily at midnight Pacific.';
-        } else if (parsed.error.toLowerCase().includes('permission')) {
+        } else if (lowerErr.includes('permission')) {
           readable =
             'Access denied for this database operation. Please ensure you are signed in with a verified Google account.';
+        } else if (
+          lowerErr.includes('unavailable') ||
+          lowerErr.includes('offline') ||
+          lowerErr.includes('could not reach')
+        ) {
+          readable =
+            'Unable to reach the database right now. Please check your internet connection and reload WatchLedger.';
         } else {
           readable = parsed.error;
         }

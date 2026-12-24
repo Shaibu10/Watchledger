@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth, signOutUser, testConnection } from './lib/firebase';
+import { auth, signOutUser } from './lib/firebase';
 import { getCurrentMonthKey } from './lib/calculations';
 import {
   bulkApproveShifts,
@@ -139,7 +139,6 @@ function WorkspaceApp() {
   }, []);
 
   useEffect(() => {
-    testConnection();
     const unsub = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
       setAuthReady(true);

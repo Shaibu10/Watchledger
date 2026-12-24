@@ -12,7 +12,11 @@ export type ShiftStatus = 'logged' | 'approved' | 'disputed';
 export type PayrollReportStatus = 'draft' | 'finalized' | 'paid';
 export type PaymentStatus = 'pending' | 'paid';
 
-export type AppSection = 'overview' | 'shifts' | 'guards' | 'sites' | 'payroll';
+export type AppSection = 'overview' | 'shifts' | 'guards' | 'sites' | 'evaluations' | 'payroll';
+
+export type EvaluationQuestionType = 'rating' | 'yes_no' | 'text';
+export type EvaluationStatus = 'draft' | 'posted' | 'submitted' | 'reviewed';
+export type YesNoValue = 'unset' | 'yes' | 'no';
 
 export const CURRENCY_OPTIONS: { code: CurrencyCode; label: string; symbol: string }[] = [
   { code: 'USD', label: 'US Dollar ($)', symbol: '$' },
@@ -62,6 +66,13 @@ export const SCHEMA_LIMITS = {
   DATE_PATTERN: /^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/,
   MONTH_PATTERN: /^[0-9]{4}-(0[1-9]|1[0-2])$/,
   TIME_PATTERN: /^([01][0-9]|2[0-3]):[0-5][0-9]$/,
+  EVAL_PROMPT_MAX: 300,
+  EVAL_CATEGORY_MAX: 60,
+  EVAL_TITLE_MAX: 140,
+  EVAL_PERIOD_MAX: 60,
+  EVAL_INSTRUCTIONS_MAX: 600,
+  EVAL_ANSWER_MAX: 1000,
+  EVAL_REVIEWER_NOTES_MAX: 600,
 } as const;
 
 export interface WorkspaceProfile {
@@ -193,4 +204,154 @@ export interface GuardPayrollPreviewLine {
   basePay: number;
   overtimePay: number;
   grossPay: number;
+}
+
+export interface EvaluationQuestion {
+  id: string;
+  ownerId: string;
+  prompt: string;
+  category: string;
+  type: EvaluationQuestionType;
+  required: boolean;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface OfficerEvaluation {
+  id: string;
+  ownerId: string;
+  guardId: string;
+  guardName: string;
+  badgeNumber: string;
+  siteId: string;
+  siteName: string;
+  title: string;
+  periodLabel: string;
+  dueDate: string;
+  instructions: string;
+  status: EvaluationStatus;
+  totalQuestions: number;
+  answeredCount: number;
+  averageRating: number;
+  ratingCount: number;
+  respondentName: string;
+  submittedDate: string;
+  reviewerNotes: string;
+  shareToken?: string;
+  responseCount?: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface EvaluationItem {
+  id: string;
+  ownerId: string;
+  evaluationId: string;
+  questionId: string;
+  prompt: string;
+  category: string;
+  type: EvaluationQuestionType;
+  required: boolean;
+  sortOrder: number;
+  ratingValue: number;
+  yesNoValue: YesNoValue;
+  textValue: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type EvaluationSubmissionSource = 'anonymous_link' | 'in_app';
+
+export interface EvaluationSubmission {
+  id: string;
+  ownerId: string;
+  evaluationId: string;
+  source: EvaluationSubmissionSource;
+  respondentName: string;
+  answeredCount: number;
+  ratingCount: number;
+  averageRating: number;
+  submittedDate: string;
+  createdAt?: unknown;
+}
+
+export interface EvaluationSubmissionAnswer {
+  id: string;
+  ownerId: string;
+  evaluationId: string;
+  submissionId: string;
+  sourceItemId: string;
+  ratingValue: number;
+  yesNoValue: YesNoValue;
+  textValue: string;
+  createdAt?: unknown;
+}
+
+export interface EvaluationSubmissionWithAnswers extends EvaluationSubmission {
+  answers: Record<string, EvaluationSubmissionAnswer>;
+}
+
+export type PublicEvaluationStatus = 'open' | 'submitted' | 'closed';
+
+export interface PublicEvaluation {
+  ownerId: string;
+  shareToken: string;
+  organizationName: string;
+  title: string;
+  guardName: string;
+  badgeNumber: string;
+  siteName: string;
+  periodLabel: string;
+  dueDate: string;
+  instructions: string;
+  status: PublicEvaluationStatus;
+  totalQuestions: number;
+  answeredCount: number;
+  averageRating: number;
+  ratingCount: number;
+  submittedDate: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface PublicEvaluationItem {
+  id: string;
+  ownerId: string;
+  shareToken: string;
+  sourceItemId: string;
+  prompt: string;
+  category: string;
+  type: EvaluationQuestionType;
+  required: boolean;
+  sortOrder: number;
+  ratingValue: number;
+  yesNoValue: YesNoValue;
+  textValue: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface PublicEvaluationSubmission {
+  id: string;
+  ownerId: string;
+  shareToken: string;
+  answeredCount: number;
+  ratingCount: number;
+  averageRating: number;
+  submittedDate: string;
+  createdAt?: unknown;
+}
+
+export interface PublicEvaluationSubmissionAnswer {
+  id: string;
+  ownerId: string;
+  shareToken: string;
+  submissionId: string;
+  sourceItemId: string;
+  ratingValue: number;
+  yesNoValue: YesNoValue;
+  textValue: string;
+  createdAt?: unknown;
 }

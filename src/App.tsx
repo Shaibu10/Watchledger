@@ -28,12 +28,37 @@ import {
   updateSite,
   updateWorkspaceProfile,
 } from './services/ledgerService';
+import {
+  createEvaluation,
+  createEvaluationQuestion,
+  deleteDraftEvaluation,
+  deleteEvaluationQuestion,
+  fetchEvaluationQuestions,
+  fetchEvaluations,
+  loadDefaultEvaluationQuestions,
+  reviewEvaluation,
+  setEvaluationStatus,
+  updateDraftEvaluationItem,
+  updateEvaluationQuestion,
+} from './services/evaluationService';
+import {
+  closeEvaluationForReview,
+  publishAnonymousShareLink,
+  recordInAppEvaluationSubmission,
+  reopenEvaluationForResponses,
+  revokeAnonymousShareLink,
+} from './services/publicEvaluationService';
 import type {
   AppSection,
   CurrencyCode,
+  EvaluationItem,
+  EvaluationQuestion,
+  EvaluationQuestionType,
+  EvaluationSubmissionWithAnswers,
   Guard,
   GuardRole,
   GuardStatus,
+  OfficerEvaluation,
   PayrollReport,
   RateHistoryEntry,
   Shift,
@@ -48,6 +73,8 @@ import { OverviewView } from './components/OverviewView';
 import { ShiftsView } from './components/ShiftsView';
 import { GuardsView } from './components/GuardsView';
 import { SitesView } from './components/SitesView';
+import { EvaluationsView } from './components/EvaluationsView';
+import { AnonymousEvaluationPage } from './components/AnonymousEvaluationPage';
 import { PayrollView } from './components/PayrollView';
 import { ShiftModal } from './components/ShiftModal';
 import { GuardModal } from './components/GuardModal';
@@ -77,6 +104,8 @@ function WorkspaceApp() {
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [reports, setReports] = useState<PayrollReport[]>([]);
   const [rateHistory, setRateHistory] = useState<RateHistoryEntry[]>([]);
+  const [evalQuestions, setEvalQuestions] = useState<EvaluationQuestion[]>([]);
+  const [evaluations, setEvaluations] = useState<OfficerEvaluation[]>([]);
 
   const [activeSection, setActiveSection] = useState<AppSection>('overview');
   const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthKey());
@@ -125,12 +154,22 @@ function WorkspaceApp() {
         currentUser.uid,
         currentUser.displayName || 'Coordinator',
       );
-      const [sitesRes, guardsRes, shiftsRes, reportsRes, historyRes] = await Promise.all([
+      const [
+        sitesRes,
+        guardsRes,
+        shiftsRes,
+        reportsRes,
+        historyRes,
+        evalQuestionsRes,
+        evaluationsRes,
+      ] = await Promise.all([
         fetchSites(currentUser.uid),
         fetchGuards(currentUser.uid),
         fetchShifts(currentUser.uid),
         fetchPayrollReports(currentUser.uid),
         fetchRateHistory(currentUser.uid),
+        fetchEvaluationQuestions(currentUser.uid),
+        fetchEvaluations(currentUser.uid),
       ]);
       setProfile(wsProfile);
       setSites(sitesRes);
@@ -138,6 +177,8 @@ function WorkspaceApp() {
       setShifts(shiftsRes);
       setReports(reportsRes);
       setRateHistory(historyRes);
+      setEvalQuestions(evalQuestionsRes);
+      setEvaluations(evaluationsRes);
     } catch (err) {
       setFatalError(err instanceof Error ? err : new Error(String(err)));
     } finally {
@@ -154,6 +195,8 @@ function WorkspaceApp() {
       setShifts([]);
       setReports([]);
       setRateHistory([]);
+      setEvalQuestions([]);
+      setEvaluations([]);
       return;
     }
     loadWorkspaceData(user);
@@ -162,6 +205,11 @@ function WorkspaceApp() {
   const pendingShiftCount = useMemo(
     () => shifts.filter((s) => s.status === 'logged' || s.status === 'disputed').length,
     [shifts],
+  );
+
+  const pendingEvaluationCount = useMemo(
+    () => evaluations.filter((ev) => ev.status === 'posted').length,
+    [evaluations],
   );
 
   // ----------------------------------------------------------------
@@ -383,6 +431,240 @@ function WorkspaceApp() {
     });
   }
 
+  // ----------------------------------------------------------------
+  // Officer Evaluation Handlers
+  // ----------------------------------------------------------------
+  async function handleLoadDefaultQuestions() {
+    if (!user) return;
+    const created = await loadDefaultEvaluationQuestions(user.uid);
+    setEvalQuestions(created.sort((a, b) => a.sortOrder - b.sortOrder));
+    showToast('Default evaluation questions loaded');
+  }
+
+  async function handleCreateEvalQuestion(values: {
+    prompt: string;
+    category: string;
+    type: EvaluationQuestionType;
+    required: boolean;
+    sortOrder: number;
+    isActive: boolean;
+  }) {
+    if (!user) return;
+    const created = await createEvaluationQuestion(user.uid, values);
+    setEvalQuestions((prev) =>
+      [...prev, created].sort(
+        (a, b) => a.sortOrder - b.sortOrder || a.category.localeCompare(b.category),
+      ),
+    );
+    showToast('Evaluation question added');
+  }
+
+  async function handleUpdateEvalQuestion(
+    questionId: string,
+    values: {
+      prompt: string;
+      category: string;
+      type: EvaluationQuestionType;
+      required: boolean;
+      sortOrder: number;
+      isActive: boolean;
+    },
+  ) {
+    if (!user) return;
+    await updateEvaluationQuestion(user.uid, questionId, values);
+    setEvalQuestions((prev) =>
+      prev
+        .map((q) => (q.id === questionId ? { ...q, ...values } : q))
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.category.localeCompare(b.category)),
+    );
+    showToast('Evaluation question updated');
+  }
+
+  function handleRequestDeleteEvalQuestion(question: EvaluationQuestion) {
+    if (!user) return;
+    setConfirmState({
+      title: 'Delete evaluation question?',
+      description:
+        'Removing this question deletes it from your template bank. Existing posted or submitted evaluations keep their own snapshotted copy.',
+      confirmLabel: 'Delete Question',
+      destructive: true,
+      onConfirm: async () => {
+        await deleteEvaluationQuestion(user.uid, question.id);
+        setEvalQuestions((prev) => prev.filter((q) => q.id !== question.id));
+        showToast('Question removed');
+      },
+    });
+  }
+
+  async function handleCreateEvaluation(payload: {
+    guard: Guard;
+    site: Site | null;
+    title: string;
+    periodLabel: string;
+    dueDate: string;
+    instructions: string;
+    status: 'draft' | 'posted';
+    questions: EvaluationQuestion[];
+  }): Promise<OfficerEvaluation> {
+    if (!user) throw new Error('Workspace not ready');
+    const created = await createEvaluation(user.uid, payload);
+    setEvaluations((prev) =>
+      [created, ...prev].sort((a, b) => b.dueDate.localeCompare(a.dueDate)),
+    );
+    showToast(
+      payload.status === 'posted'
+        ? `Evaluation posted for ${payload.guard.fullName}`
+        : 'Draft evaluation saved',
+    );
+    return created;
+  }
+
+  async function handleSetEvaluationStatus(evaluationId: string, status: 'draft' | 'posted') {
+    if (!user) return;
+    await setEvaluationStatus(user.uid, evaluationId, status);
+    setEvaluations((prev) =>
+      prev.map((ev) => (ev.id === evaluationId ? { ...ev, status } : ev)),
+    );
+    showToast(status === 'posted' ? 'Evaluation posted for response' : 'Returned to draft');
+  }
+
+  async function handleUpdateDraftEvalItem(
+    evaluationId: string,
+    itemId: string,
+    input: {
+      prompt: string;
+      category: string;
+      type: EvaluationQuestionType;
+      required: boolean;
+      sortOrder: number;
+    },
+  ) {
+    if (!user) return;
+    await updateDraftEvaluationItem(user.uid, evaluationId, itemId, input);
+    showToast('Draft question updated');
+  }
+
+  async function handleSubmitEvaluationResponse(
+    evaluation: OfficerEvaluation,
+    respondentName: string,
+    items: EvaluationItem[],
+    existingSubmissions: EvaluationSubmissionWithAnswers[],
+    closeAfterSubmit: boolean,
+  ): Promise<EvaluationSubmissionWithAnswers[]> {
+    if (!user) throw new Error('Workspace not ready');
+    const result = await recordInAppEvaluationSubmission(
+      user.uid,
+      evaluation,
+      respondentName,
+      items,
+      existingSubmissions,
+      closeAfterSubmit,
+    );
+    setEvaluations((prev) =>
+      prev.map((ev) => (ev.id === evaluation.id ? result.updatedEvaluation : ev)),
+    );
+    showToast(
+      closeAfterSubmit
+        ? 'Response submitted and evaluation closed for review'
+        : 'Evaluation response recorded',
+    );
+    return result.allSubmissions;
+  }
+
+  async function handleReviewEvaluation(evaluationId: string, reviewerNotes: string) {
+    if (!user) return;
+    await reviewEvaluation(user.uid, evaluationId, reviewerNotes);
+    setEvaluations((prev) =>
+      prev.map((ev) =>
+        ev.id === evaluationId ? { ...ev, status: 'reviewed', reviewerNotes } : ev,
+      ),
+    );
+    showToast('Evaluation marked reviewed and locked');
+  }
+
+  function handleRequestDeleteDraftEvaluation(evaluation: OfficerEvaluation, itemIds: string[]) {
+    if (!user) return;
+    setConfirmState({
+      title: 'Delete draft evaluation?',
+      description: `Delete the draft evaluation "${evaluation.title}" for ${evaluation.guardName}?`,
+      confirmLabel: 'Delete Draft',
+      destructive: true,
+      onConfirm: async () => {
+        await deleteDraftEvaluation(user.uid, evaluation.id, itemIds);
+        setEvaluations((prev) => prev.filter((ev) => ev.id !== evaluation.id));
+        showToast('Draft evaluation deleted');
+      },
+    });
+  }
+
+  async function handlePublishShareLink(
+    evaluation: OfficerEvaluation,
+    items: EvaluationItem[],
+  ): Promise<string> {
+    if (!user || !profile) throw new Error('Workspace not ready');
+    const token = await publishAnonymousShareLink(
+      user.uid,
+      profile.organizationName,
+      evaluation,
+      items,
+    );
+    setEvaluations((prev) =>
+      prev.map((ev) => (ev.id === evaluation.id ? { ...ev, status: 'posted', shareToken: token } : ev)),
+    );
+    showToast('Shareable anonymous link created');
+    return token;
+  }
+
+  async function handleRevokeShareLink(
+    evaluation: OfficerEvaluation,
+    nextStatus: 'draft' | 'posted',
+  ) {
+    if (!user || !evaluation.shareToken) return;
+    await revokeAnonymousShareLink(user.uid, evaluation.id, evaluation.shareToken, nextStatus);
+    setEvaluations((prev) =>
+      prev.map((ev) =>
+        ev.id === evaluation.id ? { ...ev, status: nextStatus, shareToken: '' } : ev,
+      ),
+    );
+    showToast(
+      nextStatus === 'draft'
+        ? 'Share link revoked and evaluation returned to draft'
+        : 'Shareable link revoked',
+    );
+  }
+
+  async function handleCloseEvaluationForReview(evaluation: OfficerEvaluation) {
+    if (!user) return;
+    await closeEvaluationForReview(user.uid, evaluation);
+    setEvaluations((prev) =>
+      prev.map((ev) => (ev.id === evaluation.id ? { ...ev, status: 'submitted' } : ev)),
+    );
+    showToast('Responses closed — ready for coordinator review');
+  }
+
+  async function handleReopenEvaluationForResponses(evaluation: OfficerEvaluation) {
+    if (!user) return;
+    await reopenEvaluationForResponses(user.uid, evaluation);
+    setEvaluations((prev) =>
+      prev.map((ev) => (ev.id === evaluation.id ? { ...ev, status: 'posted' } : ev)),
+    );
+    showToast('Evaluation reopened for more responses');
+  }
+
+  function handleSyncedAnonymousResponses(
+    updatedEvaluation: OfficerEvaluation,
+    newlyImportedCount: number,
+  ) {
+    setEvaluations((prev) =>
+      prev.map((ev) => (ev.id === updatedEvaluation.id ? updatedEvaluation : ev)),
+    );
+    if (newlyImportedCount > 0) {
+      showToast(
+        `${newlyImportedCount} new anonymous ${newlyImportedCount === 1 ? 'response' : 'responses'} received`,
+      );
+    }
+  }
+
   async function handleLoadSampleData() {
     if (!user || !profile) return;
     setSeedingSample(true);
@@ -459,6 +741,7 @@ function WorkspaceApp() {
         userEmail={user.email || ''}
         profile={profile}
         pendingCount={pendingShiftCount}
+        pendingEvaluationCount={pendingEvaluationCount}
       >
         {activeSection === 'overview' && (
           <OverviewView
@@ -533,6 +816,38 @@ function WorkspaceApp() {
               setSiteModalOpen(true);
             }}
             onDeleteSite={handleRequestDeleteSite}
+          />
+        )}
+
+        {activeSection === 'evaluations' && (
+          <EvaluationsView
+            uid={user.uid}
+            profile={profile}
+            selectedMonth={selectedMonth}
+            guards={guards}
+            sites={sites}
+            questions={evalQuestions}
+            evaluations={evaluations}
+            onLoadDefaultQuestions={handleLoadDefaultQuestions}
+            onCreateQuestion={handleCreateEvalQuestion}
+            onUpdateQuestion={handleUpdateEvalQuestion}
+            onDeleteQuestion={handleRequestDeleteEvalQuestion}
+            onCreateEvaluation={handleCreateEvaluation}
+            onSetEvaluationStatus={handleSetEvaluationStatus}
+            onUpdateDraftItem={handleUpdateDraftEvalItem}
+            onSubmitResponse={handleSubmitEvaluationResponse}
+            onReviewEvaluation={handleReviewEvaluation}
+            onDeleteDraftEvaluation={handleRequestDeleteDraftEvaluation}
+            onPublishShareLink={handlePublishShareLink}
+            onRevokeShareLink={handleRevokeShareLink}
+            onCloseForReview={handleCloseEvaluationForReview}
+            onReopenForResponses={handleReopenEvaluationForResponses}
+            onSyncedAnonymousResponses={handleSyncedAnonymousResponses}
+            onJumpToGuards={() => {
+              setActiveSection('guards');
+              setEditingGuard(null);
+              setGuardModalOpen(true);
+            }}
           />
         )}
 
@@ -636,6 +951,19 @@ function WorkspaceApp() {
 }
 
 export default function App() {
+  const respondToken =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('respond')?.trim() || ''
+      : '';
+
+  if (respondToken) {
+    return (
+      <ErrorBoundary>
+        <AnonymousEvaluationPage token={respondToken} />
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <WorkspaceApp />

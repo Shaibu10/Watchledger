@@ -4,6 +4,7 @@ import {
   Clock,
   Users,
   Building2,
+  ClipboardCheck,
   FileSpreadsheet,
   Settings,
   LogOut,
@@ -22,6 +23,7 @@ interface AppShellProps {
   userEmail: string;
   profile: WorkspaceProfile;
   pendingCount: number;
+  pendingEvaluationCount?: number;
   children: React.ReactNode;
 }
 
@@ -30,6 +32,7 @@ const NAV_ITEMS: { id: AppSection; label: string; icon: React.ComponentType<{ cl
   { id: 'shifts', label: 'Shift Log', icon: Clock },
   { id: 'guards', label: 'Guards & Rates', icon: Users },
   { id: 'sites', label: 'Sites', icon: Building2 },
+  { id: 'evaluations', label: 'Evaluations', icon: ClipboardCheck },
   { id: 'payroll', label: 'Payroll Reports', icon: FileSpreadsheet },
 ];
 
@@ -38,6 +41,7 @@ const SECTION_LABELS: Record<AppSection, string> = {
   shifts: 'Shift Log',
   guards: 'Guards & Rates',
   sites: 'Invigilation Sites',
+  evaluations: 'Officer Evaluations',
   payroll: 'Payroll Reports',
 };
 
@@ -50,6 +54,7 @@ export function AppShell({
   userEmail,
   profile,
   pendingCount,
+  pendingEvaluationCount = 0,
   children,
 }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -103,6 +108,11 @@ export function AppShell({
               {item.id === 'shifts' && pendingCount > 0 && (
                 <span className="font-mono text-xs tabular-nums text-[#B45309]">
                   {pendingCount}
+                </span>
+              )}
+              {item.id === 'evaluations' && pendingEvaluationCount > 0 && (
+                <span className="font-mono text-xs tabular-nums text-[#B45309]">
+                  {pendingEvaluationCount}
                 </span>
               )}
             </button>

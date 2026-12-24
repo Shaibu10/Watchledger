@@ -15,6 +15,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidShareToken(token) {
+      return token is string && token.size() >= 32 && token.size() <= 64 && token.matches('^[a-f0-9]+$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -256,6 +260,240 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidEvaluationQuestion(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'prompt', 'category', 'type', 'required',
+          'sortOrder', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'prompt', 'category', 'type', 'required',
+          'sortOrder', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 300
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.type is string && data.type in ['rating', 'yes_no', 'text']
+        && data.required is bool
+        && isValidNonNegativeNumber(data.sortOrder, 1000)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOfficerEvaluation(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'guardId', 'guardName', 'badgeNumber',
+          'siteId', 'siteName', 'title', 'periodLabel', 'dueDate',
+          'instructions', 'status', 'totalQuestions', 'answeredCount',
+          'averageRating', 'ratingCount', 'respondentName', 'submittedDate',
+          'reviewerNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'guardId', 'guardName', 'badgeNumber',
+          'siteId', 'siteName', 'title', 'periodLabel', 'dueDate',
+          'instructions', 'status', 'totalQuestions', 'answeredCount',
+          'averageRating', 'ratingCount', 'respondentName', 'submittedDate',
+          'reviewerNotes', 'shareToken', 'responseCount', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.guardId)
+        && data.guardName is string && data.guardName.size() >= 1 && data.guardName.size() <= 120
+        && isValidCode(data.badgeNumber, 32)
+        && data.siteId is string && data.siteId.size() <= 128
+        && data.siteName is string && data.siteName.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.periodLabel is string && data.periodLabel.size() >= 1 && data.periodLabel.size() <= 60
+        && isValidDateString(data.dueDate)
+        && data.instructions is string && data.instructions.size() <= 600
+        && data.status is string && data.status in ['draft', 'posted', 'submitted', 'reviewed']
+        && isValidNonNegativeNumber(data.totalQuestions, 200)
+        && isValidNonNegativeNumber(data.answeredCount, 20000)
+        && isValidNonNegativeNumber(data.averageRating, 5)
+        && isValidNonNegativeNumber(data.ratingCount, 20000)
+        && data.respondentName is string && data.respondentName.size() <= 120
+        && data.submittedDate is string && (data.submittedDate == '' || isValidDateString(data.submittedDate))
+        && data.reviewerNotes is string && data.reviewerNotes.size() <= 600
+        && (!('shareToken' in data) || (data.shareToken is string && (data.shareToken == '' || isValidShareToken(data.shareToken))))
+        && (!('responseCount' in data) || isValidNonNegativeNumber(data.responseCount, 10000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicEvaluation(data, token) {
+      return data.keys().hasAll([
+          'ownerId', 'shareToken', 'organizationName', 'title', 'guardName',
+          'badgeNumber', 'siteName', 'periodLabel', 'dueDate', 'instructions',
+          'status', 'totalQuestions', 'answeredCount', 'averageRating',
+          'ratingCount', 'submittedDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'shareToken', 'organizationName', 'title', 'guardName',
+          'badgeNumber', 'siteName', 'periodLabel', 'dueDate', 'instructions',
+          'status', 'totalQuestions', 'answeredCount', 'averageRating',
+          'ratingCount', 'submittedDate', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.shareToken == token
+        && isValidShareToken(data.shareToken)
+        && data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.guardName is string && data.guardName.size() >= 1 && data.guardName.size() <= 120
+        && isValidCode(data.badgeNumber, 32)
+        && data.siteName is string && data.siteName.size() <= 120
+        && data.periodLabel is string && data.periodLabel.size() >= 1 && data.periodLabel.size() <= 60
+        && isValidDateString(data.dueDate)
+        && data.instructions is string && data.instructions.size() <= 600
+        && data.status is string && data.status in ['open', 'submitted', 'closed']
+        && isValidNonNegativeNumber(data.totalQuestions, 200)
+        && isValidNonNegativeNumber(data.answeredCount, 200)
+        && isValidNonNegativeNumber(data.averageRating, 5)
+        && isValidNonNegativeNumber(data.ratingCount, 200)
+        && data.submittedDate is string && (data.submittedDate == '' || isValidDateString(data.submittedDate))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicEvaluationItem(data, token) {
+      return data.keys().hasAll([
+          'ownerId', 'shareToken', 'sourceItemId', 'prompt', 'category',
+          'type', 'required', 'sortOrder', 'ratingValue', 'yesNoValue',
+          'textValue', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'shareToken', 'sourceItemId', 'prompt', 'category',
+          'type', 'required', 'sortOrder', 'ratingValue', 'yesNoValue',
+          'textValue', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.shareToken == token
+        && isValidShareToken(data.shareToken)
+        && isValidId(data.sourceItemId)
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 300
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.type is string && data.type in ['rating', 'yes_no', 'text']
+        && data.required is bool
+        && isValidNonNegativeNumber(data.sortOrder, 1000)
+        && isValidNonNegativeNumber(data.ratingValue, 5)
+        && data.yesNoValue is string && data.yesNoValue in ['unset', 'yes', 'no']
+        && data.textValue is string && data.textValue.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvaluationItem(data, userId, evaluationId) {
+      return data.keys().hasAll([
+          'ownerId', 'evaluationId', 'questionId', 'prompt', 'category',
+          'type', 'required', 'sortOrder', 'ratingValue', 'yesNoValue',
+          'textValue', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'evaluationId', 'questionId', 'prompt', 'category',
+          'type', 'required', 'sortOrder', 'ratingValue', 'yesNoValue',
+          'textValue', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.evaluationId == evaluationId
+        && isValidId(data.evaluationId)
+        && isValidId(data.questionId)
+        && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 300
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.type is string && data.type in ['rating', 'yes_no', 'text']
+        && data.required is bool
+        && isValidNonNegativeNumber(data.sortOrder, 1000)
+        && isValidNonNegativeNumber(data.ratingValue, 5)
+        && data.yesNoValue is string && data.yesNoValue in ['unset', 'yes', 'no']
+        && data.textValue is string && data.textValue.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvaluationSubmission(data, userId, evaluationId) {
+      return data.keys().hasAll([
+          'ownerId', 'evaluationId', 'source', 'respondentName',
+          'answeredCount', 'ratingCount', 'averageRating', 'submittedDate', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'evaluationId', 'source', 'respondentName',
+          'answeredCount', 'ratingCount', 'averageRating', 'submittedDate', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.evaluationId == evaluationId
+        && isValidId(data.evaluationId)
+        && data.source is string && data.source in ['anonymous_link', 'in_app']
+        && data.respondentName is string && data.respondentName.size() >= 1 && data.respondentName.size() <= 120
+        && isValidNonNegativeNumber(data.answeredCount, 200)
+        && isValidNonNegativeNumber(data.ratingCount, 200)
+        && isValidNonNegativeNumber(data.averageRating, 5)
+        && isValidDateString(data.submittedDate)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEvaluationSubmissionAnswer(data, userId, evaluationId, submissionId) {
+      return data.keys().hasAll([
+          'ownerId', 'evaluationId', 'submissionId', 'sourceItemId',
+          'ratingValue', 'yesNoValue', 'textValue', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'evaluationId', 'submissionId', 'sourceItemId',
+          'ratingValue', 'yesNoValue', 'textValue', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.evaluationId == evaluationId
+        && isValidId(data.evaluationId)
+        && data.submissionId == submissionId
+        && isValidId(data.submissionId)
+        && isValidId(data.sourceItemId)
+        && isValidNonNegativeNumber(data.ratingValue, 5)
+        && data.yesNoValue is string && data.yesNoValue in ['unset', 'yes', 'no']
+        && data.textValue is string && data.textValue.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicSubmission(data, token) {
+      return data.keys().hasAll([
+          'ownerId', 'shareToken', 'answeredCount', 'ratingCount',
+          'averageRating', 'submittedDate', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'shareToken', 'answeredCount', 'ratingCount',
+          'averageRating', 'submittedDate', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.shareToken == token
+        && isValidShareToken(data.shareToken)
+        && isValidNonNegativeNumber(data.answeredCount, 200)
+        && isValidNonNegativeNumber(data.ratingCount, 200)
+        && isValidNonNegativeNumber(data.averageRating, 5)
+        && isValidDateString(data.submittedDate)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublicSubmissionAnswer(data, token, submissionId) {
+      return data.keys().hasAll([
+          'ownerId', 'shareToken', 'submissionId', 'sourceItemId',
+          'ratingValue', 'yesNoValue', 'textValue', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'shareToken', 'submissionId', 'sourceItemId',
+          'ratingValue', 'yesNoValue', 'textValue', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.shareToken == token
+        && isValidShareToken(data.shareToken)
+        && data.submissionId == submissionId
+        && isValidId(data.submissionId)
+        && isValidId(data.sourceItemId)
+        && isValidNonNegativeNumber(data.ratingValue, 5)
+        && data.yesNoValue is string && data.yesNoValue in ['unset', 'yes', 'no']
+        && data.textValue is string && data.textValue.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
     // ------------------------------------------------------------------
     // Workspace Root: /users/{userId}
     // ------------------------------------------------------------------
@@ -456,6 +694,258 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/users/$(userId)/guards/$(incoming().guardId));
         allow update: if false;
         allow delete: if false;
+      }
+
+      // ----------------------------------------------------------------
+      // Evaluation Question Templates (Editable)
+      // ----------------------------------------------------------------
+      match /evaluationQuestions/{questionId} {
+        allow get: if isOwner(userId) && isValidId(questionId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(questionId)
+          && isValidEvaluationQuestion(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(questionId)
+          && isValidEvaluationQuestion(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'prompt', 'category', 'type', 'required', 'sortOrder', 'isActive', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(questionId);
+      }
+
+      // ----------------------------------------------------------------
+      // Security Officer Evaluations (Set & Posted for Response)
+      // ----------------------------------------------------------------
+      match /evaluations/{evaluationId} {
+        allow get: if isOwner(userId) && isValidId(evaluationId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(evaluationId)
+          && isValidOfficerEvaluation(incoming(), userId)
+          && incoming().status in ['draft', 'posted']
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/guards/$(incoming().guardId));
+        allow update: if isOwner(userId)
+          && isValidId(evaluationId)
+          && isValidOfficerEvaluation(incoming(), userId)
+          && existing().status != 'reviewed'
+          && incoming().ownerId == existing().ownerId
+          && incoming().guardId == existing().guardId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit draft details or post draft for response
+            (existing().status == 'draft'
+              && incoming().status in ['draft', 'posted']
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'siteId', 'siteName', 'title', 'periodLabel', 'dueDate',
+                'instructions', 'status', 'totalQuestions', 'shareToken', 'updatedAt'
+              ]))
+            // Action: Attach/rotate/revoke shareable link or sync multi-responder aggregates while posted
+            || (existing().status == 'posted'
+              && incoming().status == 'posted'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'shareToken', 'responseCount', 'answeredCount', 'averageRating',
+                'ratingCount', 'respondentName', 'submittedDate', 'updatedAt'
+              ]))
+            // Action: Return posted evaluation to draft before responses
+            || (existing().status == 'posted'
+              && incoming().status == 'draft'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'shareToken', 'updatedAt']))
+            // Action: Close responses and move posted evaluation to submitted for review
+            || (existing().status == 'posted'
+              && incoming().status == 'submitted'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'responseCount', 'answeredCount', 'averageRating',
+                'ratingCount', 'respondentName', 'submittedDate', 'updatedAt'
+              ]))
+            // Action: Reopen submitted evaluation to keep accepting responses
+            || (existing().status == 'submitted'
+              && incoming().status == 'posted'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+            // Action: Sync any late aggregate updates while submitted
+            || (existing().status == 'submitted'
+              && incoming().status == 'submitted'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'responseCount', 'answeredCount', 'averageRating',
+                'ratingCount', 'respondentName', 'submittedDate', 'updatedAt'
+              ]))
+            // Action: Review and lock submitted evaluation (Terminal State)
+            || (existing().status == 'submitted'
+              && incoming().status == 'reviewed'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'reviewerNotes', 'updatedAt'
+              ]))
+          );
+        allow delete: if isOwner(userId) && isValidId(evaluationId) && existing().status == 'draft';
+
+        // --------------------------------------------------------------
+        // Subcollection: Evaluation Questions & Answers Snapshot
+        // --------------------------------------------------------------
+        match /items/{itemId} {
+          allow get: if isOwner(userId) && isValidId(evaluationId) && isValidId(itemId);
+          allow list: if isOwner(userId) && isValidId(evaluationId) && existing().ownerId == request.auth.uid;
+          allow create: if isOwner(userId)
+            && isValidId(evaluationId)
+            && isValidId(itemId)
+            && isValidEvaluationItem(incoming(), userId, evaluationId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/evaluations/$(evaluationId));
+          allow update: if isOwner(userId)
+            && isValidId(evaluationId)
+            && isValidId(itemId)
+            && isValidEvaluationItem(incoming(), userId, evaluationId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().evaluationId == existing().evaluationId
+            && incoming().questionId == existing().questionId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              // Action: Edit snapshotted question while parent evaluation is still draft
+              (get(/databases/$(database)/documents/users/$(userId)/evaluations/$(evaluationId)).data.status == 'draft'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'prompt', 'category', 'type', 'required', 'sortOrder', 'updatedAt'
+                ]))
+              // Action: Record answers when parent evaluation is posted
+              || (get(/databases/$(database)/documents/users/$(userId)/evaluations/$(evaluationId)).data.status == 'posted'
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'ratingValue', 'yesNoValue', 'textValue', 'updatedAt'
+                ]))
+            );
+          allow delete: if isOwner(userId)
+            && isValidId(evaluationId)
+            && isValidId(itemId)
+            && get(/databases/$(database)/documents/users/$(userId)/evaluations/$(evaluationId)).data.status == 'draft';
+        }
+
+        // --------------------------------------------------------------
+        // Subcollection: Private Multi-Responder Submissions (Append-Only)
+        // --------------------------------------------------------------
+        match /submissions/{submissionId} {
+          allow get: if isOwner(userId) && isValidId(evaluationId) && isValidId(submissionId);
+          allow list: if isOwner(userId) && isValidId(evaluationId) && existing().ownerId == request.auth.uid;
+          allow create: if isOwner(userId)
+            && isValidId(evaluationId)
+            && isValidId(submissionId)
+            && isValidEvaluationSubmission(incoming(), userId, evaluationId)
+            && incoming().createdAt == request.time
+            && get(/databases/$(database)/documents/users/$(userId)/evaluations/$(evaluationId)).data.status in ['posted', 'submitted'];
+          allow update: if false;
+          allow delete: if isOwner(userId)
+            && isValidId(evaluationId)
+            && isValidId(submissionId)
+            && get(/databases/$(database)/documents/users/$(userId)/evaluations/$(evaluationId)).data.status in ['draft', 'posted'];
+
+          match /answers/{itemId} {
+            allow get: if isOwner(userId) && isValidId(evaluationId) && isValidId(submissionId) && isValidId(itemId);
+            allow list: if isOwner(userId) && isValidId(evaluationId) && isValidId(submissionId) && existing().ownerId == request.auth.uid;
+            allow create: if isOwner(userId)
+              && isValidId(evaluationId)
+              && isValidId(submissionId)
+              && isValidId(itemId)
+              && isValidEvaluationSubmissionAnswer(incoming(), userId, evaluationId, submissionId)
+              && incoming().createdAt == request.time
+              && existsAfter(/databases/$(database)/documents/users/$(userId)/evaluations/$(evaluationId)/submissions/$(submissionId));
+            allow update: if false;
+            allow delete: if isOwner(userId)
+              && isValidId(evaluationId)
+              && isValidId(submissionId)
+              && isValidId(itemId)
+              && get(/databases/$(database)/documents/users/$(userId)/evaluations/$(evaluationId)).data.status in ['draft', 'posted'];
+          }
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Shareable Anonymous Evaluation Forms (Multi-Responder Capability Token)
+    // No listing allowed on parent or submissions; zero guard/responder PII;
+    // public responders can only append new submissions while status == 'open'.
+    // ------------------------------------------------------------------
+    match /publicEvaluations/{token} {
+      allow get: if isValidShareToken(token);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidShareToken(token)
+        && isValidPublicEvaluation(incoming(), token)
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidShareToken(token)
+        && isOwner(existing().ownerId)
+        && isValidPublicEvaluation(incoming(), token)
+        && incoming().ownerId == existing().ownerId
+        && incoming().shareToken == existing().shareToken
+        && incoming().organizationName == existing().organizationName
+        && incoming().title == existing().title
+        && incoming().guardName == existing().guardName
+        && incoming().badgeNumber == existing().badgeNumber
+        && incoming().siteName == existing().siteName
+        && incoming().periodLabel == existing().periodLabel
+        && incoming().dueDate == existing().dueDate
+        && incoming().instructions == existing().instructions
+        && incoming().totalQuestions == existing().totalQuestions
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status in ['open', 'closed']
+        && incoming().status in ['open', 'closed']
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidShareToken(token) && isOwner(existing().ownerId);
+
+      match /items/{itemId} {
+        allow get: if isValidShareToken(token) && isValidId(itemId);
+        allow list: if isValidShareToken(token) && existing().shareToken == token;
+        allow create: if isSignedIn()
+          && isVerifiedEmail()
+          && isValidShareToken(token)
+          && isValidId(itemId)
+          && isValidPublicEvaluationItem(incoming(), token)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/publicEvaluations/$(token));
+        allow update: if false;
+        allow delete: if isValidShareToken(token) && isValidId(itemId) && isOwner(existing().ownerId);
+      }
+
+      // Append-only anonymous submissions: anyone with the token may create while open,
+      // ONLY the coordinator owner may read, list, or delete them.
+      match /submissions/{submissionId} {
+        allow get: if isValidShareToken(token) && isValidId(submissionId) && isOwner(existing().ownerId);
+        allow list: if isValidShareToken(token) && isSignedIn() && isVerifiedEmail() && existing().ownerId == request.auth.uid;
+        allow create: if isValidShareToken(token)
+          && isValidId(submissionId)
+          && isValidPublicSubmission(incoming(), token)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/publicEvaluations/$(token)).data.status == 'open'
+          && incoming().ownerId == get(/databases/$(database)/documents/publicEvaluations/$(token)).data.ownerId;
+        allow update: if false;
+        allow delete: if isValidShareToken(token) && isValidId(submissionId) && isOwner(existing().ownerId);
+
+        match /answers/{itemId} {
+          allow get: if isValidShareToken(token) && isValidId(submissionId) && isValidId(itemId) && isOwner(existing().ownerId);
+          allow list: if isValidShareToken(token) && isValidId(submissionId) && isSignedIn() && isVerifiedEmail() && existing().ownerId == request.auth.uid;
+          allow create: if isValidShareToken(token)
+            && isValidId(submissionId)
+            && isValidId(itemId)
+            && isValidPublicSubmissionAnswer(incoming(), token, submissionId)
+            && incoming().createdAt == request.time
+            && get(/databases/$(database)/documents/publicEvaluations/$(token)).data.status == 'open'
+            && incoming().ownerId == get(/databases/$(database)/documents/publicEvaluations/$(token)).data.ownerId
+            && existsAfter(/databases/$(database)/documents/publicEvaluations/$(token)/submissions/$(submissionId));
+          allow update: if false;
+          allow delete: if isValidShareToken(token) && isValidId(submissionId) && isValidId(itemId) && isOwner(existing().ownerId);
+        }
       }
     }
   }

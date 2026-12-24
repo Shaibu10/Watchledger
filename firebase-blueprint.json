@@ -540,6 +540,561 @@
         "effectiveDate",
         "createdAt"
       ]
+    },
+    "EvaluationQuestion": {
+      "title": "EvaluationQuestion",
+      "description": "Reusable editable evaluation question template for security officers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "type": {
+          "type": "string",
+          "enum": ["rating", "yes_no", "text"]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "prompt",
+        "category",
+        "type",
+        "required",
+        "sortOrder",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OfficerEvaluation": {
+      "title": "OfficerEvaluation",
+      "description": "Officer evaluation set by coordinator and posted for response.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guardName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "badgeNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "siteId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "siteName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "periodLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "instructions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "posted", "submitted", "reviewed"]
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "answeredCount": {
+          "type": "number"
+        },
+        "averageRating": {
+          "type": "number"
+        },
+        "ratingCount": {
+          "type": "number"
+        },
+        "respondentName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "submittedDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10
+        },
+        "reviewerNotes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "shareToken": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64
+        },
+        "responseCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "guardId",
+        "guardName",
+        "badgeNumber",
+        "siteId",
+        "siteName",
+        "title",
+        "periodLabel",
+        "dueDate",
+        "instructions",
+        "status",
+        "totalQuestions",
+        "answeredCount",
+        "averageRating",
+        "ratingCount",
+        "respondentName",
+        "submittedDate",
+        "reviewerNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EvaluationItem": {
+      "title": "EvaluationItem",
+      "description": "Snapshotted evaluation question and submitted answer under an evaluation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "evaluationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "type": {
+          "type": "string",
+          "enum": ["rating", "yes_no", "text"]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "ratingValue": {
+          "type": "number"
+        },
+        "yesNoValue": {
+          "type": "string",
+          "enum": ["unset", "yes", "no"]
+        },
+        "textValue": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "evaluationId",
+        "questionId",
+        "prompt",
+        "category",
+        "type",
+        "required",
+        "sortOrder",
+        "ratingValue",
+        "yesNoValue",
+        "textValue",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EvaluationSubmission": {
+      "title": "EvaluationSubmission",
+      "description": "Individual responder submission synced into the coordinator workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "evaluationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source": { "type": "string", "enum": ["anonymous_link", "in_app"] },
+        "respondentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "answeredCount": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "averageRating": { "type": "number" },
+        "submittedDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "evaluationId",
+        "source",
+        "respondentName",
+        "answeredCount",
+        "ratingCount",
+        "averageRating",
+        "submittedDate",
+        "createdAt"
+      ]
+    },
+    "EvaluationSubmissionAnswer": {
+      "title": "EvaluationSubmissionAnswer",
+      "description": "Single question answer inside a coordinator evaluation submission.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "evaluationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "submissionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceItemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ratingValue": { "type": "number" },
+        "yesNoValue": { "type": "string", "enum": ["unset", "yes", "no"] },
+        "textValue": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "evaluationId",
+        "submissionId",
+        "sourceItemId",
+        "ratingValue",
+        "yesNoValue",
+        "textValue",
+        "createdAt"
+      ]
+    },
+    "PublicEvaluation": {
+      "title": "PublicEvaluation",
+      "description": "Zero-PII capability-token document enabling anonymous multi-responder submission via a shareable link.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shareToken": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "organizationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "guardName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "badgeNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "siteName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "periodLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "instructions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "submitted", "closed"]
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "answeredCount": {
+          "type": "number"
+        },
+        "averageRating": {
+          "type": "number"
+        },
+        "ratingCount": {
+          "type": "number"
+        },
+        "submittedDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "shareToken",
+        "organizationName",
+        "title",
+        "guardName",
+        "badgeNumber",
+        "siteName",
+        "periodLabel",
+        "dueDate",
+        "instructions",
+        "status",
+        "totalQuestions",
+        "answeredCount",
+        "averageRating",
+        "ratingCount",
+        "submittedDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicEvaluationItem": {
+      "title": "PublicEvaluationItem",
+      "description": "Snapshotted question displayed to anonymous responders.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shareToken": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "sourceItemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "type": {
+          "type": "string",
+          "enum": ["rating", "yes_no", "text"]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "ratingValue": {
+          "type": "number"
+        },
+        "yesNoValue": {
+          "type": "string",
+          "enum": ["unset", "yes", "no"]
+        },
+        "textValue": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "shareToken",
+        "sourceItemId",
+        "prompt",
+        "category",
+        "type",
+        "required",
+        "sortOrder",
+        "ratingValue",
+        "yesNoValue",
+        "textValue",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicEvaluationSubmission": {
+      "title": "PublicEvaluationSubmission",
+      "description": "Zero-PII anonymous submission record; write-only for public responders, readable only by coordinator.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shareToken": { "type": "string", "minLength": 32, "maxLength": 64, "pattern": "^[a-f0-9]+$" },
+        "answeredCount": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "averageRating": { "type": "number" },
+        "submittedDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "shareToken",
+        "answeredCount",
+        "ratingCount",
+        "averageRating",
+        "submittedDate",
+        "createdAt"
+      ]
+    },
+    "PublicEvaluationSubmissionAnswer": {
+      "title": "PublicEvaluationSubmissionAnswer",
+      "description": "Individual anonymous answer inside a public submission.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shareToken": { "type": "string", "minLength": 32, "maxLength": 64, "pattern": "^[a-f0-9]+$" },
+        "submissionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceItemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ratingValue": { "type": "number" },
+        "yesNoValue": { "type": "string", "enum": ["unset", "yes", "no"] },
+        "textValue": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "shareToken",
+        "submissionId",
+        "sourceItemId",
+        "ratingValue",
+        "yesNoValue",
+        "textValue",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -570,6 +1125,42 @@
     "/users/{userId}/rateHistory/{historyId}": {
       "schema": { "$ref": "#/entities/RateHistoryEntry" },
       "description": "Immutable audit log of hourly rate changes per guard."
+    },
+    "/users/{userId}/evaluationQuestions/{questionId}": {
+      "schema": { "$ref": "#/entities/EvaluationQuestion" },
+      "description": "Editable evaluation question templates owned by the coordinator."
+    },
+    "/users/{userId}/evaluations/{evaluationId}": {
+      "schema": { "$ref": "#/entities/OfficerEvaluation" },
+      "description": "Security officer evaluations set and posted for response."
+    },
+    "/users/{userId}/evaluations/{evaluationId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/EvaluationItem" },
+      "description": "Snapshotted evaluation questions and aggregate/legacy answers."
+    },
+    "/users/{userId}/evaluations/{evaluationId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/EvaluationSubmission" },
+      "description": "Individual evaluation responses stored privately in the coordinator workspace."
+    },
+    "/users/{userId}/evaluations/{evaluationId}/submissions/{submissionId}/answers/{itemId}": {
+      "schema": { "$ref": "#/entities/EvaluationSubmissionAnswer" },
+      "description": "Individual answers belonging to a private evaluation submission."
+    },
+    "/publicEvaluations/{token}": {
+      "schema": { "$ref": "#/entities/PublicEvaluation" },
+      "description": "Capability-token shareable evaluation form for multi-responder anonymous submission."
+    },
+    "/publicEvaluations/{token}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/PublicEvaluationItem" },
+      "description": "Immutable snapshotted questions shown to anonymous responders."
+    },
+    "/publicEvaluations/{token}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/PublicEvaluationSubmission" },
+      "description": "Append-only anonymous submission headers; readable only by coordinator."
+    },
+    "/publicEvaluations/{token}/submissions/{submissionId}/answers/{itemId}": {
+      "schema": { "$ref": "#/entities/PublicEvaluationSubmissionAnswer" },
+      "description": "Append-only anonymous answers; readable only by coordinator."
     }
   }
 }

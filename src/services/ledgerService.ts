@@ -93,11 +93,30 @@ export async function getOrCreateWorkspaceProfile(
   }
 }
 
+function sanitizeOrgIcon(raw?: string): string {
+  const val = (raw || '').trim();
+  if (!val) return '';
+  if (val.length > SCHEMA_LIMITS.ORG_ICON_MAX) {
+    throw new Error('Organization icon is too large. Please use a smaller image.');
+  }
+  const isDataImg = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(val);
+  const isHttps = /^https:\/\/[^\s]+$/.test(val);
+  if (!isDataImg && !isHttps) {
+    throw new Error('Organization icon must be an uploaded PNG/JPG/WebP image or an https:// URL.');
+  }
+  return val;
+}
+
 export async function updateWorkspaceProfile(
   uid: string,
   updates: {
     displayName: string;
     organizationName: string;
+    organizationMotto?: string;
+    organizationEmail?: string;
+    organizationPhones?: string;
+    organizationLocation?: string;
+    organizationIcon?: string;
     currency: CurrencyCode;
     overtimeThresholdHours: number;
     overtimeMultiplier: number;
@@ -105,10 +124,16 @@ export async function updateWorkspaceProfile(
   },
 ): Promise<void> {
   const path = userPath(uid);
+  const cleanIcon = sanitizeOrgIcon(updates.organizationIcon);
   try {
     await updateDoc(doc(db, 'users', uid), {
       displayName: clampStr(updates.displayName, SCHEMA_LIMITS.DISPLAY_NAME_MAX) || 'Coordinator',
       organizationName: clampStr(updates.organizationName, SCHEMA_LIMITS.ORG_NAME_MAX) || 'Security Ops',
+      organizationMotto: clampStr(updates.organizationMotto || '', SCHEMA_LIMITS.ORG_MOTTO_MAX),
+      organizationEmail: clampStr(updates.organizationEmail || '', SCHEMA_LIMITS.EMAIL_MAX),
+      organizationPhones: clampStr(updates.organizationPhones || '', SCHEMA_LIMITS.ORG_PHONES_MAX),
+      organizationLocation: clampStr(updates.organizationLocation || '', SCHEMA_LIMITS.ORG_LOCATION_MAX),
+      organizationIcon: cleanIcon,
       currency: updates.currency,
       overtimeThresholdHours: Math.max(
         SCHEMA_LIMITS.OT_THRESHOLD_MIN,
@@ -372,6 +397,56 @@ export async function fetchShifts(uid: string): Promise<Shift[]> {
   }
 }
 
+function normalizeShiftSites(input: {
+  siteId: string;
+  siteName: string;
+  siteIds?: string[];
+  siteNames?: string[];
+}): {
+  siteId: string;
+  siteName: string;
+  siteIds: string[];
+  siteNames: string[];
+} {
+  const rawIds =
+    Array.isArray(input.siteIds) && input.siteIds.length > 0 ? input.siteIds : [input.siteId];
+  const rawNames =
+    Array.isArray(input.siteNames) && input.siteNames.length === rawIds.length
+      ? input.siteNames
+      : [input.siteName];
+
+  const seen = new Set<string>();
+  const siteIds: string[] = [];
+  const siteNames: string[] = [];
+
+  for (let i = 0; i < rawIds.length; i += 1) {
+    const id = (rawIds[i] || '').trim();
+    const name = clampStr(rawNames[i] || input.siteName || '', SCHEMA_LIMITS.SITE_NAME_MAX);
+    if (!id || !name || seen.has(id)) continue;
+    seen.add(id);
+    siteIds.push(id);
+    siteNames.push(name);
+    if (siteIds.length >= SCHEMA_LIMITS.SHIFT_SITES_MAX) break;
+  }
+
+  if (siteIds.length === 0) {
+    const fallbackName = clampStr(input.siteName, SCHEMA_LIMITS.SITE_NAME_MAX);
+    return {
+      siteId: input.siteId,
+      siteName: fallbackName,
+      siteIds: [input.siteId],
+      siteNames: [fallbackName],
+    };
+  }
+
+  return {
+    siteId: siteIds[0],
+    siteName: siteNames[0],
+    siteIds,
+    siteNames,
+  };
+}
+
 export async function createShift(
   uid: string,
   input: {
@@ -379,6 +454,8 @@ export async function createShift(
     guardName: string;
     siteId: string;
     siteName: string;
+    siteIds?: string[];
+    siteNames?: string[];
     date: string;
     startTime: string;
     endTime: string;
@@ -393,6 +470,7 @@ export async function createShift(
   const id = makeDocId('shf');
   const path = `users/${uid}/shifts/${id}`;
   const monthKey = input.date.slice(0, 7);
+  const sitesNorm = normalizeShiftSites(input);
   const calc = calculateShiftPay(
     input.startTime,
     input.endTime,
@@ -405,8 +483,10 @@ export async function createShift(
     ownerId: uid,
     guardId: input.guardId,
     guardName: clampStr(input.guardName, SCHEMA_LIMITS.GUARD_NAME_MAX),
-    siteId: input.siteId,
-    siteName: clampStr(input.siteName, SCHEMA_LIMITS.SITE_NAME_MAX),
+    siteId: sitesNorm.siteId,
+    siteName: sitesNorm.siteName,
+    siteIds: sitesNorm.siteIds,
+    siteNames: sitesNorm.siteNames,
     date: input.date,
     monthKey,
     startTime: input.startTime,
@@ -447,6 +527,8 @@ export async function updateShift(
     guardName: string;
     siteId: string;
     siteName: string;
+    siteIds?: string[];
+    siteNames?: string[];
     date: string;
     startTime: string;
     endTime: string;
@@ -460,6 +542,7 @@ export async function updateShift(
 ): Promise<void> {
   const path = `users/${uid}/shifts/${shiftId}`;
   const monthKey = input.date.slice(0, 7);
+  const sitesNorm = normalizeShiftSites(input);
   const calc = calculateShiftPay(
     input.startTime,
     input.endTime,
@@ -472,8 +555,10 @@ export async function updateShift(
     await updateDoc(doc(db, 'users', uid, 'shifts', shiftId), {
       guardId: input.guardId,
       guardName: clampStr(input.guardName, SCHEMA_LIMITS.GUARD_NAME_MAX),
-      siteId: input.siteId,
-      siteName: clampStr(input.siteName, SCHEMA_LIMITS.SITE_NAME_MAX),
+      siteId: sitesNorm.siteId,
+      siteName: sitesNorm.siteName,
+      siteIds: sitesNorm.siteIds,
+      siteNames: sitesNorm.siteNames,
       date: input.date,
       monthKey,
       startTime: input.startTime,
@@ -836,6 +921,8 @@ export async function loadSampleDataset(
         guardName: r.guard.fullName,
         siteId: r.site.id,
         siteName: r.site.name,
+        siteIds: [r.site.id],
+        siteNames: [r.site.name],
         date: r.date,
         monthKey: r.date.slice(0, 7),
         startTime: r.startTime,

@@ -63,6 +63,33 @@ export function formatHours(hours: number): string {
   return `${round2(hours).toFixed(2)} hrs`;
 }
 
+export function getShiftSiteIds(shift: Pick<Shift, 'siteId' | 'siteIds'>): string[] {
+  const list =
+    Array.isArray(shift.siteIds) && shift.siteIds.length > 0
+      ? shift.siteIds.filter((id) => typeof id === 'string' && id.trim().length > 0)
+      : [shift.siteId];
+  return Array.from(new Set(list));
+}
+
+export function getShiftSiteNames(shift: Pick<Shift, 'siteName' | 'siteNames'>): string[] {
+  const list =
+    Array.isArray(shift.siteNames) && shift.siteNames.length > 0
+      ? shift.siteNames.filter((name) => typeof name === 'string' && name.trim().length > 0)
+      : [shift.siteName];
+  return list.length > 0 ? list : [shift.siteName];
+}
+
+export function formatShiftSitesLabel(shift: Pick<Shift, 'siteName' | 'siteNames'>): string {
+  return getShiftSiteNames(shift).join(', ');
+}
+
+export function shiftMatchesSite(
+  shift: Pick<Shift, 'siteId' | 'siteIds'>,
+  siteId: string,
+): boolean {
+  return getShiftSiteIds(shift).includes(siteId);
+}
+
 export interface ShiftPayBreakdown {
   isOvernight: boolean;
   totalMinutes: number;

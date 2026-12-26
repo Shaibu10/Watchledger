@@ -9,16 +9,21 @@ import {
   Pencil,
   Trash2,
   CheckCheck,
+  FileDown,
 } from 'lucide-react';
 import type { Shift, ShiftStatus, Site, WorkspaceProfile } from '../types/ledger';
 import {
   downloadCsv,
   formatMonthLabel,
   formatMoney,
+  formatShiftSitesLabel,
   formatShortDate,
+  getShiftSiteNames,
   round2,
+  shiftMatchesSite,
   shiftMonthKey,
 } from '../lib/calculations';
+import { ShiftPdfExportModal } from './ShiftPdfExportModal';
 
 interface ShiftsViewProps {
   profile: WorkspaceProfile;
@@ -62,6 +67,7 @@ export function ShiftsView({
   const [statusFilter, setStatusFilter] = useState<'all' | ShiftStatus>('all');
   const [siteFilter, setSiteFilter] = useState<string>('all');
   const [approvingBulk, setApprovingBulk] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
 
   const monthShifts = useMemo(
     () => shifts.filter((s) => s.monthKey === selectedMonth),
@@ -72,9 +78,9 @@ export function ShiftsView({
     const q = searchTerm.trim().toLowerCase();
     return monthShifts.filter((s) => {
       if (statusFilter !== 'all' && s.status !== statusFilter) return false;
-      if (siteFilter !== 'all' && s.siteId !== siteFilter) return false;
+      if (siteFilter !== 'all' && !shiftMatchesSite(s, siteFilter)) return false;
       if (q) {
-        const hay = `${s.guardName} ${s.siteName} ${s.notes} ${s.date}`.toLowerCase();
+        const hay = `${s.guardName} ${formatShiftSitesLabel(s)} ${s.notes} ${s.date}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -128,7 +134,7 @@ export function ShiftsView({
       filteredShifts.map((s) => [
         s.date,
         s.guardName,
-        s.siteName,
+        formatShiftSitesLabel(s),
         s.startTime,
         s.endTime,
         s.breakMinutes,
@@ -191,6 +197,16 @@ export function ShiftsView({
           >
             <Download className="w-4 h-4" />
             <span>Export CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPdfModalOpen(true)}
+            disabled={shifts.length === 0}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-white bg-[#1E3A5F] hover:bg-[#152A45] disabled:opacity-50 rounded-md cursor-pointer whitespace-nowrap"
+          >
+            <FileDown className="w-4 h-4" />
+            <span>Export PDF</span>
           </button>
         </div>
       </div>
@@ -307,8 +323,21 @@ export function ShiftsView({
                       <td className="py-3 px-4 font-medium text-[#0F172A] whitespace-nowrap">
                         {shift.guardName}
                       </td>
-                      <td className="py-3 px-4 text-[#475569] max-w-[200px] truncate">
-                        {shift.siteName}
+                      <td className="py-3 px-4 text-[#475569] max-w-[230px]">
+                        {(() => {
+                          const names = getShiftSiteNames(shift);
+                          const allLabel = names.join(', ');
+                          return (
+                            <div title={allLabel} className="min-w-0">
+                              <span className="block truncate">{names[0]}</span>
+                              {names.length > 1 && (
+                                <span className="block text-[11px] text-[#64748B] truncate">
+                                  {names.slice(1).join(' · ')}
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="py-3 px-4 font-mono text-xs tabular-nums text-[#475569] whitespace-nowrap">
                         {shift.startTime}–{shift.endTime}
@@ -385,6 +414,17 @@ export function ShiftsView({
           </div>
         )}
       </div>
+
+      <ShiftPdfExportModal
+        open={pdfModalOpen}
+        profile={profile}
+        selectedMonth={selectedMonth}
+        shifts={shifts}
+        sites={sites}
+        defaultStatusFilter={statusFilter}
+        defaultSiteFilter={siteFilter}
+        onClose={() => setPdfModalOpen(false)}
+      />
     </div>
   );
 }

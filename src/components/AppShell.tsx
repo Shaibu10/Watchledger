@@ -187,6 +187,14 @@ export function AppShell({
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2 text-sm min-w-0 truncate">
+              {profile.organizationIcon && (
+                <img
+                  src={profile.organizationIcon}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="hidden sm:block w-5 h-5 rounded-sm object-contain shrink-0"
+                />
+              )}
               <span className="hidden sm:inline text-[#64748B] truncate">
                 {profile.organizationName}
               </span>

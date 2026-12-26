@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Plus, Pencil, Trash2, MapPin } from 'lucide-react';
 import type { Shift, Site, WorkspaceProfile } from '../types/ledger';
-import { formatMoney, round2 } from '../lib/calculations';
+import { formatMoney, getShiftSiteIds, round2 } from '../lib/calculations';
 
 interface SitesViewProps {
   profile: WorkspaceProfile;
@@ -20,17 +20,22 @@ export function SitesView({
   onEditSite,
   onDeleteSite,
 }: SitesViewProps) {
-  const siteStats = useMemo(() => {
+  const { siteStats, hasMultiSiteShift } = useMemo(() => {
     const map = new Map<string, { shifts: number; hours: number; spend: number }>();
+    let multi = false;
     for (const s of shifts) {
-      const prev = map.get(s.siteId) || { shifts: 0, hours: 0, spend: 0 };
-      map.set(s.siteId, {
-        shifts: prev.shifts + 1,
-        hours: round2(prev.hours + s.workedHours),
-        spend: round2(prev.spend + s.grossPay),
-      });
+      const assignedIds = getShiftSiteIds(s);
+      if (assignedIds.length > 1) multi = true;
+      for (const sid of assignedIds) {
+        const prev = map.get(sid) || { shifts: 0, hours: 0, spend: 0 };
+        map.set(sid, {
+          shifts: prev.shifts + 1,
+          hours: round2(prev.hours + s.workedHours),
+          spend: round2(prev.spend + s.grossPay),
+        });
+      }
     }
-    return map;
+    return { siteStats: map, hasMultiSiteShift: multi };
   }, [shifts]);
 
   return (
@@ -150,6 +155,11 @@ export function SitesView({
               </tbody>
             </table>
           </div>
+          {hasMultiSiteShift && (
+            <p className="px-5 py-2.5 text-[11px] text-[#64748B] bg-[#F8FAFC] border-t border-[#E2E8F0]">
+              Multi-site shifts are counted under each assigned site&apos;s totals.
+            </p>
+          )}
         </div>
       )}
     </div>

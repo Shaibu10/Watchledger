@@ -217,6 +217,11 @@ function WorkspaceApp() {
   async function handleSaveSettings(values: {
     displayName: string;
     organizationName: string;
+    organizationMotto?: string;
+    organizationEmail?: string;
+    organizationPhones?: string;
+    organizationLocation?: string;
+    organizationIcon?: string;
     currency: CurrencyCode;
     overtimeThresholdHours: number;
     overtimeMultiplier: number;
@@ -225,7 +230,7 @@ function WorkspaceApp() {
     if (!user) return;
     await updateWorkspaceProfile(user.uid, values);
     setProfile((prev) => (prev ? { ...prev, ...values } : prev));
-    showToast('Payroll rules updated');
+    showToast('Organization & payout rules updated');
   }
 
   async function handleSaveGuard(values: {
@@ -315,6 +320,8 @@ function WorkspaceApp() {
     guardName: string;
     siteId: string;
     siteName: string;
+    siteIds?: string[];
+    siteNames?: string[];
     date: string;
     startTime: string;
     endTime: string;

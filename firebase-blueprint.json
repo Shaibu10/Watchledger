@@ -21,6 +21,32 @@
           "minLength": 1,
           "maxLength": 120
         },
+        "organizationMotto": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "organizationEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "organizationPhones": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "organizationLocation": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "organizationIcon": {
+          "type": "string",
+          "description": "Compact resized data URL (PNG/JPEG/WebP) or HTTPS image URL for PDF report headers.",
+          "minLength": 0,
+          "maxLength": 25000
+        },
         "currency": {
           "type": "string",
           "enum": ["USD", "GBP", "EUR", "CAD", "AUD", "GHS", "NGN", "KES", "ZAR"]
@@ -214,6 +240,29 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 120
+        },
+        "siteIds": {
+          "type": "array",
+          "description": "Ordered list of assigned site IDs for this shift (1 to 10 sites); index 0 matches siteId.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-zA-Z0-9_\\-]+$"
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "siteNames": {
+          "type": "array",
+          "description": "Ordered snapshot of assigned site names matching siteIds; index 0 matches siteName.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minItems": 1,
+          "maxItems": 10
         },
         "date": {
           "type": "string",

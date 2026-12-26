@@ -46,8 +46,13 @@ export const SCHEMA_LIMITS = {
   ID_PATTERN: /^[a-zA-Z0-9_-]+$/,
   DISPLAY_NAME_MAX: 100,
   ORG_NAME_MAX: 120,
+  ORG_MOTTO_MAX: 160,
+  ORG_PHONES_MAX: 120,
+  ORG_LOCATION_MAX: 200,
+  ORG_ICON_MAX: 25000,
   SITE_NAME_MAX: 120,
   SITE_CODE_MAX: 24,
+  SHIFT_SITES_MAX: 10,
   ADDRESS_MAX: 200,
   GUARD_NAME_MAX: 120,
   BADGE_MAX: 32,
@@ -79,6 +84,11 @@ export interface WorkspaceProfile {
   ownerId: string;
   displayName: string;
   organizationName: string;
+  organizationMotto?: string;
+  organizationEmail?: string;
+  organizationPhones?: string;
+  organizationLocation?: string;
+  organizationIcon?: string;
   currency: CurrencyCode;
   overtimeThresholdHours: number;
   overtimeMultiplier: number;
@@ -121,6 +131,8 @@ export interface Shift {
   guardName: string;
   siteId: string;
   siteName: string;
+  siteIds?: string[];
+  siteNames?: string[];
   date: string;
   monthKey: string;
   startTime: string;

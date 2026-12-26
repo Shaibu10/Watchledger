@@ -8,7 +8,12 @@ import {
   type Site,
   type WorkspaceProfile,
 } from '../types/ledger';
-import { calculateShiftPay, formatMoney, getTodayDateString } from '../lib/calculations';
+import {
+  calculateShiftPay,
+  formatMoney,
+  getShiftSiteIds,
+  getTodayDateString,
+} from '../lib/calculations';
 
 interface ShiftModalProps {
   open: boolean;
@@ -23,6 +28,8 @@ interface ShiftModalProps {
     guardName: string;
     siteId: string;
     siteName: string;
+    siteIds: string[];
+    siteNames: string[];
     date: string;
     startTime: string;
     endTime: string;
@@ -53,13 +60,17 @@ export function ShiftModal({
     () => guards.filter((g) => g.status === 'active' || g.id === editingShift?.guardId),
     [guards, editingShift],
   );
+  const editingSiteIds = useMemo(
+    () => (editingShift ? getShiftSiteIds(editingShift) : []),
+    [editingShift],
+  );
   const activeSites = useMemo(
-    () => sites.filter((s) => s.isActive || s.id === editingShift?.siteId),
-    [sites, editingShift],
+    () => sites.filter((s) => s.isActive || editingSiteIds.includes(s.id)),
+    [sites, editingSiteIds],
   );
 
   const [guardId, setGuardId] = useState('');
-  const [siteId, setSiteId] = useState('');
+  const [siteIds, setSiteIds] = useState<string[]>([]);
   const [date, setDate] = useState(getTodayDateString());
   const [startTime, setStartTime] = useState('08:00');
   const [endTime, setEndTime] = useState('16:30');
@@ -75,7 +86,7 @@ export function ShiftModal({
     setError(null);
     if (editingShift) {
       setGuardId(editingShift.guardId);
-      setSiteId(editingShift.siteId);
+      setSiteIds(getShiftSiteIds(editingShift));
       setDate(editingShift.date);
       setStartTime(editingShift.startTime);
       setEndTime(editingShift.endTime);
@@ -88,7 +99,7 @@ export function ShiftModal({
       const firstSite = activeSites[0];
       const today = getTodayDateString();
       setGuardId(firstGuard?.id || '');
-      setSiteId(firstSite?.id || '');
+      setSiteIds(firstSite ? [firstSite.id] : []);
       setDate(today.startsWith(defaultMonthKey) ? today : `${defaultMonthKey}-01`);
       setStartTime('08:00');
       setEndTime('16:30');
@@ -125,14 +136,30 @@ export function ShiftModal({
     }
   }
 
+  function handleToggleSite(toggledSiteId: string) {
+    setError(null);
+    setSiteIds((prev) => {
+      if (prev.includes(toggledSiteId)) {
+        return prev.filter((id) => id !== toggledSiteId);
+      }
+      if (prev.length >= SCHEMA_LIMITS.SHIFT_SITES_MAX) {
+        setError(`You can assign up to ${SCHEMA_LIMITS.SHIFT_SITES_MAX} sites per shift.`);
+        return prev;
+      }
+      return [...prev, toggledSiteId];
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
     const guard = guards.find((g) => g.id === guardId);
-    const site = sites.find((s) => s.id === siteId);
-    if (!guard || !site) {
-      setError('Select both a guard and an invigilation site.');
+    const selectedSites = siteIds
+      .map((id) => sites.find((s) => s.id === id))
+      .filter((s): s is Site => Boolean(s));
+    if (!guard || selectedSites.length === 0) {
+      setError('Select a guard and at least one invigilation site.');
       return;
     }
     if (!SCHEMA_LIMITS.DATE_PATTERN.test(date)) {
@@ -164,8 +191,10 @@ export function ShiftModal({
       await onSave({
         guardId: guard.id,
         guardName: guard.fullName,
-        siteId: site.id,
-        siteName: site.name,
+        siteId: selectedSites[0].id,
+        siteName: selectedSites[0].name,
+        siteIds: selectedSites.map((s) => s.id),
+        siteNames: selectedSites.map((s) => s.name),
         date,
         startTime,
         endTime,
@@ -246,7 +275,7 @@ export function ShiftModal({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-[#475569] mb-1.5">
                   Security Guard / Invigilator
@@ -266,21 +295,56 @@ export function ShiftModal({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">
-                  Site / Exam Hall
-                </label>
-                <select
-                  value={siteId}
-                  onChange={(e) => setSiteId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-md bg-white focus:outline-none focus:border-[#1E3A5F]"
-                  required
-                >
-                  {activeSites.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.code})
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-baseline justify-between gap-2 mb-1.5">
+                  <label className="block text-xs font-medium text-[#475569]">
+                    Sites / Exam Halls ({siteIds.length} selected)
+                  </label>
+                  <span className="text-[11px] text-[#64748B]">
+                    Assign one or more sites (max {SCHEMA_LIMITS.SHIFT_SITES_MAX})
+                  </span>
+                </div>
+                <div className="border border-[#CBD5E1] rounded-md bg-white max-h-40 overflow-y-auto divide-y divide-[#E2E8F0]">
+                  {activeSites.map((s) => {
+                    const checked = siteIds.includes(s.id);
+                    const isPrimary = siteIds[0] === s.id;
+                    return (
+                      <label
+                        key={s.id}
+                        className={`flex items-center justify-between gap-3 px-3 py-2 text-sm cursor-pointer transition-colors ${
+                          checked ? 'bg-[#EEF2F6]/80' : 'hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => handleToggleSite(s.id)}
+                            className="w-4 h-4 accent-[#1E3A5F] shrink-0"
+                          />
+                          <span className="truncate font-medium text-[#0F172A]">
+                            {s.name}
+                          </span>
+                          <span className="font-mono text-xs text-[#64748B] shrink-0">
+                            {s.code}
+                          </span>
+                        </span>
+                        <span className="text-[11px] shrink-0 flex items-center gap-2">
+                          {isPrimary && (
+                            <span className="font-medium text-[#1E3A5F]">Primary</span>
+                          )}
+                          <span className="font-mono tabular-nums text-[#64748B]">
+                            {formatMoney(s.defaultHourlyRate, profile.currency)}/h
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {siteIds.length === 0 && (
+                  <p className="text-xs text-[#B91C1C] mt-1">
+                    Select at least one site for this shift.
+                  </p>
+                )}
               </div>
             </div>
 

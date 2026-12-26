@@ -42,6 +42,7 @@ import {
 } from '../services/publicEvaluationService';
 import { EvaluationQuestionModal } from './EvaluationQuestionModal';
 import { SetEvaluationModal } from './SetEvaluationModal';
+import { OrgReportHeader } from './OrgReportHeader';
 
 interface EvaluationsViewProps {
   uid: string;
@@ -673,42 +674,45 @@ export function EvaluationsView({
 
         {/* Evaluation Sheet */}
         <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden print-full">
-          <div className="p-6 sm:p-8 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium text-[#64748B] mb-1">
-                {profile.organizationName} · Security Officer Evaluation
-              </p>
-              <h1 className="font-display text-2xl font-semibold text-[#0F172A]">
-                {activeEval.title}
-              </h1>
-              <p className="text-sm text-[#475569] mt-1">
-                {activeEval.guardName} ({activeEval.badgeNumber}) · {activeEval.periodLabel}
-                {activeEval.siteName ? ` · ${activeEval.siteName}` : ''}
-              </p>
-              <p className="text-xs text-[#64748B] mt-1">
-                Due {formatShortDate(activeEval.dueDate)}
-                {activeEval.submittedDate
-                  ? ` · Latest response ${formatShortDate(activeEval.submittedDate)}`
-                  : ''}
-              </p>
-              {activeEval.instructions && (
-                <p className="text-sm text-[#475569] mt-3 max-w-2xl leading-relaxed">
-                  {activeEval.instructions}
+          <div className="p-6 sm:p-8 border-b border-[#E2E8F0]">
+            <OrgReportHeader
+              profile={profile}
+              reportCategory="Security Officer Evaluation"
+            />
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+              <div>
+                <h1 className="font-display text-2xl font-semibold text-[#0F172A]">
+                  {activeEval.title}
+                </h1>
+                <p className="text-sm text-[#475569] mt-1">
+                  {activeEval.guardName} ({activeEval.badgeNumber}) · {activeEval.periodLabel}
+                  {activeEval.siteName ? ` · ${activeEval.siteName}` : ''}
                 </p>
-              )}
-            </div>
+                <p className="text-xs text-[#64748B] mt-1">
+                  Due {formatShortDate(activeEval.dueDate)}
+                  {activeEval.submittedDate
+                    ? ` · Latest response ${formatShortDate(activeEval.submittedDate)}`
+                    : ''}
+                </p>
+                {activeEval.instructions && (
+                  <p className="text-sm text-[#475569] mt-3 max-w-2xl leading-relaxed">
+                    {activeEval.instructions}
+                  </p>
+                )}
+              </div>
 
-            <div className="sm:text-right shrink-0">
-              <p className={`text-xs font-semibold ${st.text}`}>{st.label}</p>
-              <p className="font-mono text-2xl font-semibold tabular-nums text-[#0F172A] mt-1">
-                {activeEval.ratingCount > 0 ? `${activeEval.averageRating.toFixed(2)} / 5` : '—'}
-              </p>
-              <p className="text-xs text-[#64748B] mt-0.5 tabular-nums flex sm:justify-end items-center gap-1.5">
-                <Users className="w-3.5 h-3.5" />
-                <span>
-                  {totalResponses} {totalResponses === 1 ? 'response' : 'responses'}
-                </span>
-              </p>
+              <div className="sm:text-right shrink-0">
+                <p className={`text-xs font-semibold ${st.text}`}>{st.label}</p>
+                <p className="font-mono text-2xl font-semibold tabular-nums text-[#0F172A] mt-1">
+                  {activeEval.ratingCount > 0 ? `${activeEval.averageRating.toFixed(2)} / 5` : '—'}
+                </p>
+                <p className="text-xs text-[#64748B] mt-0.5 tabular-nums flex sm:justify-end items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5" />
+                  <span>
+                    {totalResponses} {totalResponses === 1 ? 'response' : 'responses'}
+                  </span>
+                </p>
+              </div>
             </div>
           </div>
 

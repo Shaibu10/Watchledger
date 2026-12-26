@@ -18,6 +18,7 @@ import type {
   Shift,
   WorkspaceProfile,
 } from '../types/ledger';
+import { OrgReportHeader } from './OrgReportHeader';
 import {
   buildPayrollSummaryFromShifts,
   downloadCsv,
@@ -296,29 +297,32 @@ export function PayrollView({
 
         {/* Printable Payroll Sheet */}
         <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden print-full">
-          <div className="p-6 sm:p-8 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium text-[#64748B] mb-1">
-                {profile.organizationName} · Monthly Payroll Statement
-              </p>
-              <h1 className="font-display text-2xl font-semibold text-[#0F172A]">
-                {activeReport.reportTitle}
-              </h1>
-              <p className="text-sm text-[#475569] mt-1">
-                Pay period: {formatMonthLabel(activeReport.monthKey)} · Prepared by {profile.displayName}
-              </p>
-              {activeReport.notes && (
-                <p className="text-xs text-[#64748B] mt-2 max-w-2xl">{activeReport.notes}</p>
-              )}
-            </div>
-            <div className="sm:text-right shrink-0">
-              <p className={`text-xs font-semibold ${st.text}`}>{st.label}</p>
-              <p className="font-mono text-2xl font-semibold tabular-nums text-[#0F172A] mt-1">
-                {formatMoney(activeReport.totalGrossPay, activeReport.currency)}
-              </p>
-              <p className="text-xs text-[#64748B] mt-0.5 tabular-nums">
-                {paidCount} of {activeLines.length} guards marked paid
-              </p>
+          <div className="p-6 sm:p-8 border-b border-[#E2E8F0]">
+            <OrgReportHeader
+              profile={profile}
+              reportCategory="Monthly Payroll Statement"
+            />
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+              <div>
+                <h1 className="font-display text-2xl font-semibold text-[#0F172A]">
+                  {activeReport.reportTitle}
+                </h1>
+                <p className="text-sm text-[#475569] mt-1">
+                  Pay period: {formatMonthLabel(activeReport.monthKey)} · Prepared by {profile.displayName}
+                </p>
+                {activeReport.notes && (
+                  <p className="text-xs text-[#64748B] mt-2 max-w-2xl">{activeReport.notes}</p>
+                )}
+              </div>
+              <div className="sm:text-right shrink-0">
+                <p className={`text-xs font-semibold ${st.text}`}>{st.label}</p>
+                <p className="font-mono text-2xl font-semibold tabular-nums text-[#0F172A] mt-1">
+                  {formatMoney(activeReport.totalGrossPay, activeReport.currency)}
+                </p>
+                <p className="text-xs text-[#64748B] mt-0.5 tabular-nums">
+                  {paidCount} of {activeLines.length} guards marked paid
+                </p>
+              </div>
             </div>
           </div>
 

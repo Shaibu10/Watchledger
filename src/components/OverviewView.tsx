@@ -28,6 +28,7 @@ import {
   buildPayrollSummaryFromShifts,
   formatMonthLabel,
   formatMoney,
+  formatShiftSitesLabel,
   formatShortDate,
   round2,
   shiftMonthKey,
@@ -341,8 +342,8 @@ export function OverviewView({
                     <p className="text-sm font-medium text-[#0F172A] truncate">
                       {shift.guardName}
                     </p>
-                    <p className="text-xs text-[#64748B] truncate mt-0.5">
-                      {formatShortDate(shift.date)} · {shift.siteName} ·{' '}
+                    <p className="text-xs text-[#64748B] truncate mt-0.5" title={formatShiftSitesLabel(shift)}>
+                      {formatShortDate(shift.date)} · {formatShiftSitesLabel(shift)} ·{' '}
                       <span className="font-mono tabular-nums">
                         {shift.workedHours.toFixed(2)}h
                       </span>
